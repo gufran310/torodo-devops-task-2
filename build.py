@@ -63,18 +63,21 @@ def collect_files():
     found = []
 
     source_dir = os.path.join(ROOT, "src")
+    package_dir = os.path.join(source_dir, "kathavan_api")
 
-    for dirpath, dirnames, filenames in os.walk(source_dir):
-        dirnames.sort()
+    for dirpath, dirnames, filenames in os.walk(package_dir):
+        dirnames[:] = sorted(
+            d for d in dirnames if d != "_pycache_"
+        )
         filenames.sort()
 
         for name in filenames:
-            full_path = os.path.join(dirpath, name)
-            rel_path = os.path.relpath(full_path, ROOT)
-            rel_path = rel_path.replace("\\", "/")
-
-            if "_pycache_" in rel_path or name.endswith(".pyc"):
+            if name.endswith(".pyc"):
                 continue
+
+            full_path = os.path.join(dirpath, name)
+            rel_path = os.path.relpath(full_path, source_dir)
+            rel_path = rel_path.replace("\\", "/")
 
             found.append(rel_path)
 
@@ -83,17 +86,21 @@ def collect_files():
 def stage(files):
     if os.path.exists(STAGING):
         shutil.rmtree(STAGING)
+
     for rel in files:
-        src = os.path.join(ROOT, rel)
+        src = os.path.join(ROOT, "src", rel)
         dst = os.path.join(STAGING, rel)
+
         os.makedirs(os.path.dirname(dst), exist_ok=True)
+
         if os.path.splitext(rel)[1] in TIDY_EXTENSIONS:
-            # Tidy front-end files: drop trailing spaces at the end of lines.
-            with open(src, encoding="utf-8") as fin, open(dst, "w", encoding="utf-8") as fout:
+            with open(src, encoding="utf-8") as fin, open(
+                dst, "w", encoding="utf-8", newline="\n"
+            ) as fout:
                 for line in fin:
                     fout.write(line.rstrip() + "\n")
         else:
-            shutil.copy2(src, dst)
+            shutil.copyfile(src, dst)
 
 
 def sha256_of(path):

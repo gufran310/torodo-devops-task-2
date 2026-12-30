@@ -61,7 +61,7 @@ class TestReproducibleBuild(unittest.TestCase):
 
                 self.assertIn(
                     relative.split("/")[0],
-                    {"src", "BUILD-INFO.json", "MANIFEST.json"}
+                    {"kathavan_api", "VERSION", "BUILD-INFO.json", "MANIFEST.json"}
                 )
 
     def test_manifest_paths_and_hashes(self):
@@ -82,5 +82,5 @@ class TestReproducibleBuild(unittest.TestCase):
                 self.assertEqual(actual_hash, expected_hash)
 
 
-if __name__ == "_main_":
+if __name__ == "__main__":
     unittest.main()
