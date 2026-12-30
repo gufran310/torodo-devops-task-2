@@ -23,6 +23,8 @@ import shutil
 import sys
 import tarfile
 import uuid
+import re
+import gzip
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, "dist")
@@ -35,6 +37,20 @@ def read_version():
     with open(os.path.join(ROOT, "VERSION"), encoding="utf-8") as f:
         return f.read().strip()
 
+def read_source_date(version):
+    with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as f:
+        text = f.read()
+
+    match = re.search(
+        rf"##\s+{re.escape(version)}\s+-\s+(\d{{4}}-\d{{2}}-\d{{2}})",
+        text
+    )
+
+    if not match:
+        raise ValueError(f"Release date not found for version {version}")
+
+    return match.group(1)
+
 
 def syntax_check():
     # Fail early if any module has a syntax error.
@@ -44,13 +60,25 @@ def syntax_check():
 
 
 def collect_files():
-    found = set()
-    for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
-        for name in filenames:
-            found.add(os.path.relpath(os.path.join(dirpath, name), ROOT))
-    return found
+    found = []
 
+    source_dir = os.path.join(ROOT, "src")
+
+    for dirpath, dirnames, filenames in os.walk(source_dir):
+        dirnames.sort()
+        filenames.sort()
+
+        for name in filenames:
+            full_path = os.path.join(dirpath, name)
+            rel_path = os.path.relpath(full_path, ROOT)
+            rel_path = rel_path.replace("\\", "/")
+
+            if "_pycache_" in rel_path or name.endswith(".pyc"):
+                continue
+
+            found.append(rel_path)
+
+    return sorted(found)
 
 def stage(files):
     if os.path.exists(STAGING):
@@ -80,11 +108,11 @@ def write_metadata(version, files):
     info = {
         "name": "kathavan-api",
         "version": version,
-        "built_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-        "build_id": str(uuid.uuid4()),
-        "builder": f"{getpass.getuser()}@{platform.node()}",
-        "python": sys.version,
-        "source_root": ROOT,
+       "built_at": read_source_date(version) + "T00:00:00+05:30",
+        "build_id": f"kathavan-api-{version}",
+        "builder": "reproducible-builder",
+        "python": "3",
+        "source_root": "kathavan-api",
     }
     with open(os.path.join(STAGING, "BUILD-INFO.json"), "w", encoding="utf-8") as f:
         json.dump(info, f, indent=2)
@@ -97,9 +125,25 @@ def make_tarball(version, files):
     os.makedirs(DIST, exist_ok=True)
     prefix = f"kathavan-api-{version}"
     out = os.path.join(DIST, prefix + ".tar.gz")
-    with tarfile.open(out, "w:gz") as tar:
-        for rel in list(files) + ["BUILD-INFO.json", "MANIFEST.json"]:
-            tar.add(os.path.join(STAGING, rel), arcname=os.path.join(prefix, rel))
+
+    with open(out, "wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
+            with tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tar:
+                for rel in sorted(files) + ["BUILD-INFO.json", "MANIFEST.json"]:
+                    source = os.path.join(STAGING, rel)
+                    arcname = f"{prefix}/{rel}"
+
+                    info = tar.gettarinfo(source, arcname=arcname)
+                    info.uid = 0
+                    info.gid = 0
+                    info.uname = ""
+                    info.gname = ""
+                    info.mtime = 0
+                    info.mode = 0o644
+
+                    with open(source, "rb") as file:
+                        tar.addfile(info, file)
+
     return out
 
 

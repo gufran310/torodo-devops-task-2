@@ -1,0 +1,13 @@
+﻿[build A] building in C:\Users\Hp\Downloads\torodo-devops-task-2\torodo-devops-task-2\repo\.repro-tmp\a\kathavan-api
+[build A] TZ=UTC0 PYTHONHASHSEED=11
+[build A]   built dist\kathavan-api-2.15.0.tar.gz
+[build A]   sha256 23cd4d76af3dd24be602c051aa851175bdd66bb2537a1d0ac4dc00e2f39ce115
+[build B] building in C:\Users\Hp\Downloads\torodo-devops-task-2\torodo-devops-task-2\repo\.repro-tmp\second-machine\checkouts\2026\kathavan-api
+[build B] TZ=IST-5:30 PYTHONHASHSEED=4242
+[build B]   built dist\kathavan-api-2.15.0.tar.gz
+[build B]   sha256 23cd4d76af3dd24be602c051aa851175bdd66bb2537a1d0ac4dc00e2f39ce115
+
+A sha256 23cd4d76af3dd24be602c051aa851175bdd66bb2537a1d0ac4dc00e2f39ce115  kathavan-api-2.15.0.tar.gz
+B sha256 23cd4d76af3dd24be602c051aa851175bdd66bb2537a1d0ac4dc00e2f39ce115  kathavan-api-2.15.0.tar.gz
+
+RESULT: IDENTICAL
