@@ -18,10 +18,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Unit tests
-        run: python -m unittest discover -s tests -v
       - name: Build
         run: python build.py
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
       - name: Record artefact hash
         shell: bash
         run: python tools/hash_dist.py | tee "hash-${RUNNER_OS}.txt"
