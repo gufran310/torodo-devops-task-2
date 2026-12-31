@@ -15,16 +15,27 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - name: Build
         run: python build.py
+
       - name: Unit tests
         run: python -m unittest discover -s tests -v
+
       - name: Record artefact hash
         shell: bash
         run: python tools/hash_dist.py | tee "hash-${RUNNER_OS}.txt"
+
+      - name: Upload release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ runner.os }}
+          path: dist/*.tar.gz
+
       - uses: actions/upload-artifact@v4
         with:
           name: hash-${{ runner.os }}
@@ -38,6 +49,7 @@ jobs:
         with:
           pattern: hash-*
           merge-multiple: true
+
       - name: Linux and Windows builds must be identical
         run: |
           echo "Linux:   $(cat hash-Linux.txt)"
