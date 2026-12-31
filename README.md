@@ -1,37 +1,34 @@
-# kathavan-api
+## Reproducible Build
 
-Catalogue API and web player shell for the Kathavan audio app.
-Kathavan Audio Pvt Ltd is a fictional company created for a Torodo internship task.
+The release build is reproducible across Linux and Windows.
 
-Standard library only. Python 3.9 or newer.
+### Release: 2.15.0
 
-## Run locally
+*SHA-256:*
 
-```
-cd src
-python -m kathavan_api
-```
+text
+6bfab8af2556970b611967b774084e99f96a393ed8009309bbe5fb1b534d901e
 
-Then open http://127.0.0.1:8000/ and http://127.0.0.1:8000/healthz
 
-## Run the tests
+### Build Verification
 
-```
-python -m unittest discover -s tests -v
-```
+- [Successful Linux and Windows workflow](https://github.com/gufran310/torodo-devops-task-2/actions/runs/52906556234)
+- [Earlier failed workflow (before fixes)](https://github.com/gufran310/torodo-devops-task-2/actions/runs/52881541228/job/163724488533)
 
-## Build the release artefact
+### Verification Commands
 
-```
+powershell
 python build.py
-```
+python -m unittest discover -s tests -v
+python tools/verify_repro.py
+python tools/hash_dist.py
+python tools/inspect_artifact.py dist/kathavan-api-2.15.0.tar.gz
 
-The artefact is written to `dist/kathavan-api-<version>.tar.gz`.
 
-## Tools
+The reproducibility verification reports:
 
-- `tools/inspect_artifact.py` lists what is inside an artefact, compares two artefacts,
-  or compares an artefact with a list of file hashes from a server.
-- `tools/verify_repro.py` builds the artefact twice in two different folders and
-  reports every difference between the two results.
-- `tools/hash_dist.py` prints the SHA-256 of the artefact in `dist/` (used by CI).
+text
+RESULT: IDENTICAL
+
+
+Linux and Windows builds produce identical release artefacts.
