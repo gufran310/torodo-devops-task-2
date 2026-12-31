@@ -25,6 +25,7 @@ import tarfile
 import uuid
 import re
 import gzip
+import subprocess
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, "dist")
@@ -38,6 +39,17 @@ def read_version():
         return f.read().strip()
 
 def read_source_date(version):
+    epoch = os.environ.get("SOURCE_DATE_EPOCH")
+
+    if epoch is not None:
+        try:
+            timestamp = int(epoch)
+            return datetime.datetime.fromtimestamp(
+                timestamp, datetime.timezone.utc
+            ).date().isoformat()
+        except (ValueError, OverflowError, OSError):
+            raise ValueError("Invalid SOURCE_DATE_EPOCH value")
+
     with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as f:
         text = f.read()
 
@@ -67,7 +79,7 @@ def collect_files():
 
     for dirpath, dirnames, filenames in os.walk(package_dir):
         dirnames[:] = sorted(
-            d for d in dirnames if d != "_pycache_"
+            d for d in dirnames if d != "__pycache__"
         )
         filenames.sort()
 
@@ -102,6 +114,8 @@ def stage(files):
         else:
             shutil.copyfile(src, dst)
 
+    shutil.copyfile(os.path.join(ROOT, "VERSION"), os.path.join(STAGING, "VERSION"))
+
 
 def sha256_of(path):
     h = hashlib.sha256()
@@ -123,7 +137,8 @@ def write_metadata(version, files):
     }
     with open(os.path.join(STAGING, "BUILD-INFO.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(info, f, indent=2)
-    manifest = {"files": {rel: sha256_of(os.path.join(STAGING, rel)) for rel in files}}
+    manifest_files = sorted(files) + ["VERSION", "BUILD-INFO.json"]
+    manifest = {"files": {rel: sha256_of(os.path.join(STAGING, rel)) for rel in manifest_files}}
     with open(os.path.join(STAGING, "MANIFEST.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(manifest, f, indent=2)
 
@@ -136,7 +151,7 @@ def make_tarball(version, files):
     with open(out, "wb") as raw:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
             with tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tar:
-                for rel in sorted(files) + ["BUILD-INFO.json", "MANIFEST.json"]:
+                for rel in sorted(files) + ["VERSION", "BUILD-INFO.json", "MANIFEST.json"]:
                     source = os.path.join(STAGING, rel)
                     arcname = f"{prefix}/{rel}"
 
@@ -152,6 +167,27 @@ def make_tarball(version, files):
                         tar.addfile(info, file)
 
     return out
+def write_build_record(archive_path):
+    result = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True
+    )
+
+    record = {
+        "builder": getpass.getuser(),
+        "built_at": datetime.datetime.now().astimezone().isoformat(),
+        "python": sys.version,
+        "artifact": os.path.basename(archive_path),
+        "sha256": sha256_of(archive_path),
+        "git_commit": result.stdout.strip() if result.returncode == 0 else "unknown",
+    }
+
+    record_path = os.path.join(DIST, "build-record.json")
+
+    with open(record_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(record, f, indent=2)
 
 
 def main():
@@ -161,6 +197,7 @@ def main():
     stage(files)
     write_metadata(version, files)
     out = make_tarball(version, files)
+    write_build_record(out)
     print(f"built {os.path.relpath(out, ROOT)}")
     print(f"sha256 {sha256_of(out)}")
 
