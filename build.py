@@ -121,10 +121,10 @@ def write_metadata(version, files):
         "python": "3",
         "source_root": "kathavan-api",
     }
-    with open(os.path.join(STAGING, "BUILD-INFO.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(STAGING, "BUILD-INFO.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(info, f, indent=2)
     manifest = {"files": {rel: sha256_of(os.path.join(STAGING, rel)) for rel in files}}
-    with open(os.path.join(STAGING, "MANIFEST.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(STAGING, "MANIFEST.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(manifest, f, indent=2)
 
 
